@@ -12,6 +12,7 @@ import torch
 
 from ..runtime_api import RuntimeRequest, get_runtime_api, start_llama_api
 from ..utils.extract_hidden import extract_single_word_hidden_matrix_store_first
+from ..utils.logging_util import get_logger
 from ..utils.logits import rank_vector_logits_and_cosine
 from ..utils.token_hidden_store import (
     TokenHiddenStore,
@@ -20,6 +21,8 @@ from ..utils.token_hidden_store import (
     parse_token_ids_with_bos_alias,
     protocol_from_flags,
 )
+
+_LOGGER = get_logger(__name__)
 
 
 def _get_or_start_runtime_api(config: dict[str, Any]):
@@ -257,7 +260,11 @@ def get_or_build_random_token_mean_matrix(
                         "bin_path": str(bin_path),
                     }
             except Exception:
-                pass
+                _LOGGER.warning(
+                    "failed to read random-token-mean cache %s; recomputing",
+                    bin_path,
+                    exc_info=True,
+                )
 
         rng = np.random.default_rng(int(seed))
         all_ids = np.arange(int(store.token_count), dtype=np.int32)
@@ -416,7 +423,11 @@ def get_or_build_random_token_prefix_attention_baseline_matrix(
                         "bin_path": str(bin_path),
                     }
             except Exception:
-                pass
+                _LOGGER.warning(
+                    "failed to read prefix-attn baseline cache %s; recomputing",
+                    bin_path,
+                    exc_info=True,
+                )
 
         # Reuse random-token sample if already available.
         mean_ref = get_or_build_random_token_mean_matrix(

@@ -23,6 +23,7 @@ from .utils.utils import chunked, ensure_dir, read_lines, safe_stem, write_csv, 
 from .utils.video import preferred_video_suffix, synthesize_video
 from .utils.visualize_multi_word import render_multi_word_dashboard
 from .utils.visualize_single_word import render_single_word_dashboard
+from .utils.logging_util import get_logger
 from .utils.visualize_color_experiment import (
     render_per_word_dim_stats,
     render_all_input_dim_stats,
@@ -30,6 +31,8 @@ from .utils.visualize_color_experiment import (
     render_full_4096_mean_landscape,
     render_full_4096_top_signed_bars,
 )
+
+_LOGGER = get_logger(__name__)
 
 
 class ProbePipeline:
@@ -527,6 +530,9 @@ class ProbePipeline:
             except Exception as exc:
                 row["status"] = "failed"
                 row["error"] = str(exc)
+                _LOGGER.warning(
+                    "global analysis failed for list %r: %s", file_stem, exc, exc_info=True
+                )
             rows.append(row)
 
         self._write_global_analysis_bundle(run_name, rows, batch_size=batch_size, word_dir=word_dir, pattern=pattern)

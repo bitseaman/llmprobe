@@ -22,6 +22,9 @@ from ..probes.probe_hidden_state import (
 from ..probes.probe_layer_neuron import run_layer_neurons_once_to_logits_probe
 from ..runtime_api import RuntimeRequest, get_runtime_api, start_llama_api
 from ..utils.layer_neurons_list_file import ensure_layer_neurons_list_file
+from ..utils.logging_util import get_logger
+
+_LOGGER = get_logger(__name__)
 
 
 def _get_or_start_runtime_api(config: dict[str, Any]):
@@ -185,7 +188,10 @@ def _build_no_prefix_context_input_ids(tokenizer, *, include_bos: bool, include_
             if ids:
                 return ids
         except Exception:
-            pass
+            _LOGGER.debug(
+                "chat-template context build failed; using minimal token fallback",
+                exc_info=True,
+            )
     # Fallback: at least one token to keep shape valid.
     bos_id = tokenizer.bos_token_id
     if bos_id is not None:
@@ -228,7 +234,10 @@ def _build_assistant_suffix_ids(tokenizer) -> list[int]:
             suffix = with_ids[len(without_ids) :]
             return [int(x) for x in suffix]
     except Exception:
-        pass
+        _LOGGER.debug(
+            "assistant suffix chat-template build failed; using literal marker fallback",
+            exc_info=True,
+        )
 
     # Fallback: explicit assistant marker symbols as real tokens (not literal display prefix).
     fallback_text = "<|eot_id|><|start_header_id|>assistant<|end_header_id|>\n\n"

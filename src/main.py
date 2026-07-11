@@ -63,6 +63,7 @@ from src.study import (
     run_token_diff_study,
 )
 from src.utils.extract_hidden import preload_hidden_store_from_disk
+from src.utils.logging_util import configure_logging
 from src.utils.token_hidden_store import build_store_for_protocol
 from src.utils.utils import write_json
 
@@ -593,6 +594,7 @@ def run_cli_command(config_path: str | Path, command_args: list[str]) -> dict[st
 
 
 def main() -> None:
+    configure_logging()
     os.chdir(PROJECT_ROOT)
     parser = build_parser()
     args = parser.parse_args()
