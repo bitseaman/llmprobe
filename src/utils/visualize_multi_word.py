@@ -4,30 +4,14 @@ from __future__ import annotations
 # - Render multi-word analysis visual outputs from prepared data payloads.
 # - Visualization module only; no model execution logic here.
 
-import os
 from pathlib import Path
 
-if "MPLCONFIGDIR" not in os.environ:
-    mpl_dir = Path(".mplconfig")
-    mpl_dir.mkdir(parents=True, exist_ok=True)
-    os.environ["MPLCONFIGDIR"] = str(mpl_dir.resolve())
-os.environ.setdefault("MPLBACKEND", "Agg")
+from .plotting import configure_font_fallback
 
 import matplotlib.pyplot as plt
 import networkx as nx
 import numpy as np
 import seaborn as sns
-
-
-def _configure_font_fallback() -> None:
-    plt.rcParams["font.sans-serif"] = [
-        "Microsoft YaHei",
-        "SimHei",
-        "SimSun",
-        "Arial Unicode MS",
-        "DejaVu Sans",
-    ]
-    plt.rcParams["axes.unicode_minus"] = False
 
 
 def render_multi_word_dashboard(
@@ -38,7 +22,7 @@ def render_multi_word_dashboard(
     dpi: int = 160,
     cmap: str = "magma",
 ) -> None:
-    _configure_font_fallback()
+    configure_font_fallback()
     fig = plt.figure(figsize=(18, 6), dpi=dpi)
     grid = fig.add_gridspec(1, 2, width_ratios=[1.15, 1.0])
     ax_heat = fig.add_subplot(grid[0, 0])

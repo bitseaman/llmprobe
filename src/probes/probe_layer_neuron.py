@@ -6,17 +6,10 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 
-from ..runtime_api import get_runtime_api, start_llama_api
+from ..runtime_api import get_or_start_runtime_api
 from ..utils.hooks import starting_from_middle_layer
 from ..utils.logits import rank_vector_logits_and_cosine
 from ..utils.token_hidden_store import build_protocol_input_ids, parse_token_ids_with_bos_alias
-
-
-def _get_or_start_runtime_api(config: dict[str, Any]):
-    try:
-        return get_runtime_api()
-    except RuntimeError:
-        return start_llama_api(config)
 
 
 def _build_protocol_input_ids_from_word(tokenizer, *, word: str, protocol: str) -> list[int]:
@@ -53,7 +46,7 @@ def run_starting_from_middle_layer_probe(
         if bundle_override is not None:
             bundle = bundle_override
         else:
-            api = _get_or_start_runtime_api(config)
+            api = get_or_start_runtime_api(config)
             bundle = api.get_bundle()
         model = bundle.model
         tokenizer = bundle.tokenizer
@@ -179,7 +172,7 @@ def rank_logits_after_penultimate_topk_intervention(
         return [], {}, "none", "Insufficient hidden-state rows for penultimate intervention"
 
     try:
-        api = _get_or_start_runtime_api(config)
+        api = get_or_start_runtime_api(config)
         bundle = api.get_bundle()
         model = bundle.model
         tokenizer = bundle.tokenizer

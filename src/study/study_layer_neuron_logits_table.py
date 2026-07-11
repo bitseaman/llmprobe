@@ -15,26 +15,10 @@ from typing import Any
 import torch
 
 from ..config import load_config
-from ..runtime_api import RuntimeRequest, get_runtime_api, start_llama_api
+from ..runtime_api import RuntimeRequest, get_or_start_runtime_api
 from ..probes.probe_layer_neuron import run_layer_neuron_batch_to_logits_probe
 from ..probes.probe_hidden_state import fetch_sentence_last_token_hidden_state
-
-
-def _get_or_start_runtime_api(config: dict[str, Any]):
-    try:
-        return get_runtime_api()
-    except RuntimeError:
-        return start_llama_api(config)
-
-
-def _resolve_bootstrap_token_id(tokenizer) -> int:
-    bos_id = getattr(tokenizer, "bos_token_id", None)
-    if bos_id is not None:
-        return int(bos_id)
-    encoded = tokenizer.encode("", add_special_tokens=True)
-    if encoded:
-        return int(encoded[0])
-    raise ValueError("Tokenizer does not provide a BOS/special token for bootstrap input.")
+from ..utils.tokenizer import resolve_bootstrap_token_id
 
 
 def run_study(
@@ -48,7 +32,7 @@ def run_study(
     config_path: str | Path = "configs/custom.yaml",
 ) -> dict[str, Any]:
     cfg = config or load_config(config_path)
-    api = _get_or_start_runtime_api(cfg)
+    api = get_or_start_runtime_api(cfg)
     bundle = api.execute_model_call(RuntimeRequest(config=cfg, force_reload=False)).bundle
     model = bundle.model
     tokenizer = bundle.tokenizer
@@ -121,7 +105,7 @@ def run_study(
 
     device = next(model.parameters()).device
     model_dtype = next(model.parameters()).dtype
-    token_id = _resolve_bootstrap_token_id(tokenizer)
+    token_id = resolve_bootstrap_token_id(tokenizer)
     input_ids = torch.tensor([[int(token_id)]], dtype=torch.long, device=device)
     base_last_hidden = None
     base_sequence_hidden = None

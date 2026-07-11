@@ -57,6 +57,13 @@ def get_runtime_api() -> LlamaRuntimeAPI:
         return _RUNTIME_API
 
 
+def get_or_start_runtime_api(config: dict[str, Any]) -> LlamaRuntimeAPI:
+    try:
+        return get_runtime_api()
+    except RuntimeError:
+        return start_llama_api(config)
+
+
 def execute_model_call(request: RuntimeRequest) -> RuntimeResult:
     api = get_runtime_api()
     return api.execute_model_call(request)

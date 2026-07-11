@@ -20,15 +20,9 @@ from ..probes.probe_hidden_state import (
     get_or_build_random_token_mean_matrix,
 )
 from ..probes.probe_layer_neuron import run_layer_neurons_once_to_logits_probe
-from ..runtime_api import RuntimeRequest, get_runtime_api, start_llama_api
+from ..runtime_api import RuntimeRequest, get_or_start_runtime_api
 from ..utils.layer_neurons_list_file import ensure_layer_neurons_list_file
-
-
-def _get_or_start_runtime_api(config: dict[str, Any]):
-    try:
-        return get_runtime_api()
-    except RuntimeError:
-        return start_llama_api(config)
+from ..utils.tokenizer import resolve_bootstrap_token_id
 
 
 def _validate_one_entry(
@@ -187,13 +181,10 @@ def _build_no_prefix_context_input_ids(tokenizer, *, include_bos: bool, include_
         except Exception:
             pass
     # Fallback: at least one token to keep shape valid.
-    bos_id = tokenizer.bos_token_id
-    if bos_id is not None:
-        return [int(bos_id)]
-    enc = tokenizer.encode("", add_special_tokens=True)
-    if enc:
-        return [int(enc[0])]
-    return []
+    try:
+        return [resolve_bootstrap_token_id(tokenizer)]
+    except ValueError:
+        return []
 
 
 def _normalize_template_ids(payload: Any) -> list[int]:
@@ -326,7 +317,7 @@ def run_study(
     project_root = Path(__file__).resolve().parents[2]
     list_file = ensure_layer_neurons_list_file(project_root)
 
-    api = _get_or_start_runtime_api(cfg)
+    api = get_or_start_runtime_api(cfg)
     bundle = api.execute_model_call(RuntimeRequest(config=cfg, force_reload=False)).bundle
     model = bundle.model
     tokenizer = bundle.tokenizer

@@ -16,7 +16,7 @@ from datetime import datetime
 import numpy as np
 
 from ..config import load_config
-from ..runtime_api import RuntimeRequest, get_runtime_api, start_llama_api
+from ..runtime_api import RuntimeRequest, get_or_start_runtime_api
 from ..probes.probe_hidden_state import get_or_build_random_token_mean_matrix
 from ..utils.attribute_groups_file import ensure_attribute_groups_file
 from ..utils.token_hidden_store import (
@@ -24,13 +24,6 @@ from ..utils.token_hidden_store import (
     build_hidden_store_config,
     parse_token_ids_with_bos_alias,
 )
-
-
-def _get_or_start_runtime_api(config: dict[str, Any]):
-    try:
-        return get_runtime_api()
-    except RuntimeError:
-        return start_llama_api(config)
 
 
 def _safe_name(value: str) -> str:
@@ -483,7 +476,7 @@ def run_study(
             "summary_text": f"Group selection failed: {pick_err}. available={names}",
         }
 
-    api = _get_or_start_runtime_api(cfg)
+    api = get_or_start_runtime_api(cfg)
     bundle = api.execute_model_call(RuntimeRequest(config=cfg, force_reload=False)).bundle
     store_cfg = build_hidden_store_config(cfg, bundle=bundle)
     store = TokenHiddenStore(store_cfg, bundle.tokenizer)

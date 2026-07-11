@@ -4,20 +4,14 @@ from typing import Any
 
 import torch
 
-from ..runtime_api import get_runtime_api, start_llama_api
+from ..runtime_api import get_or_start_runtime_api
 from ..utils.hooks import (
     build_ffn_post_silu_neuron_output_matrix,
     build_ffn_post_silu_neuron_output_vector,
     starting_from_middle_layer,
 )
+from ..utils.tokenizer import resolve_bootstrap_token_id
 from .probe_layer_neuron import run_starting_from_middle_layer_probe
-
-
-def _get_or_start_runtime_api(config: dict[str, Any]):
-    try:
-        return get_runtime_api()
-    except RuntimeError:
-        return start_llama_api(config)
 
 
 def run_single_ffn_neuron_from_layer_probe(
@@ -33,7 +27,7 @@ def run_single_ffn_neuron_from_layer_probe(
         if bundle_override is not None:
             bundle = bundle_override
         else:
-            api = _get_or_start_runtime_api(config)
+            api = get_or_start_runtime_api(config)
             bundle = api.get_bundle()
         model = bundle.model
         hidden_vec = build_ffn_post_silu_neuron_output_vector(
@@ -70,7 +64,7 @@ def run_multi_ffn_neurons_from_layer_probe(
         if bundle_override is not None:
             bundle = bundle_override
         else:
-            api = _get_or_start_runtime_api(config)
+            api = get_or_start_runtime_api(config)
             bundle = api.get_bundle()
         model = bundle.model
 
@@ -95,12 +89,10 @@ def run_multi_ffn_neurons_from_layer_probe(
                     f"input_ids_override batch mismatch: expected 1 or {bsz}, got {int(input_tensor.shape[0])}"
                 )
         else:
-            bos_id = getattr(bundle.tokenizer, "bos_token_id", None)
-            if bos_id is None:
-                encoded = bundle.tokenizer.encode("", add_special_tokens=True)
-                if not encoded:
-                    return None, "Tokenizer does not provide bootstrap token id"
-                bos_id = int(encoded[0])
+            try:
+                bos_id = resolve_bootstrap_token_id(bundle.tokenizer)
+            except ValueError:
+                return None, "Tokenizer does not provide bootstrap token id"
             input_tensor = torch.full((bsz, 1), int(bos_id), dtype=torch.long, device=device)
 
         if base_hidden_sequence is not None:

@@ -17,7 +17,7 @@ from ..probes.probe_hidden_state import (
     get_or_build_random_token_mean_matrix,
     rank_last_layer_logits_from_heatmap,
 )
-from ..runtime_api import RuntimeRequest, get_runtime_api, start_llama_api
+from ..runtime_api import RuntimeRequest, get_or_start_runtime_api
 from ..utils.extract_hidden import _get_hidden_store
 from ..utils.token_hidden_store import parse_token_ids_with_bos_alias, protocol_from_flags
 
@@ -50,10 +50,7 @@ def run_study(
     )
     merged_cfg["hidden_store"] = hs_cfg
 
-    try:
-        api = get_runtime_api()
-    except RuntimeError:
-        api = start_llama_api(cfg)
+    api = get_or_start_runtime_api(cfg)
     bundle = api.execute_model_call(RuntimeRequest(config=cfg, force_reload=False)).bundle
 
     ok_items: list[dict[str, Any]] = []
