@@ -15,7 +15,10 @@ from typing import Any
 import numpy as np
 import torch
 
+from src.utils.logging_util import get_logger
 
+
+_LOGGER = get_logger(__name__)
 _ALLOWED_PROTOCOLS = {"bos0_assistant0", "bos1_assistant0", "bos1_assistant1"}
 _BOS_INPUT_SYMBOL = "<BOS>"
 
@@ -142,7 +145,10 @@ def resolve_assistant_token_id(tokenizer) -> int:
                                     return int(between[0])
                                 break
         except Exception:
-            pass
+            _LOGGER.debug(
+                "assistant token id chat-template probe failed; using literal fallback",
+                exc_info=True,
+            )
 
     fallback = tokenizer("assistant", add_special_tokens=False).get("input_ids") or []
     if len(fallback) != 1:
@@ -176,7 +182,10 @@ def resolve_user_token_id(tokenizer) -> int:
                                 return int(between[0])
                             break
         except Exception:
-            pass
+            _LOGGER.debug(
+                "user token id chat-template probe failed; using literal fallback",
+                exc_info=True,
+            )
 
     fallback = tokenizer("user", add_special_tokens=False).get("input_ids") or []
     if len(fallback) != 1:

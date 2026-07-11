@@ -27,8 +27,12 @@ from src.utils.layer_neurons_list_file import load_layer_neurons_list_text
 from src.utils.attribute_groups_file import ensure_attribute_groups_file
 from src.utils.attribute_groups_file import load_attribute_groups_text
 
+from src.utils.logging_util import get_logger
+
 from .registry import build_command_args, get_ui_action, list_ui_actions
 from .result_render import collect_recent_artifacts, newest_csv_preview, preview_csv
+
+_LOGGER = get_logger(__name__)
 
 _RUN_LOCK = threading.Lock()
 _RUN_STATE: dict[str, Any] = {"action_id": None, "started_at": 0.0, "eta_seconds": 0.0}
@@ -91,14 +95,20 @@ def layer_neurons_list_payload(project_root: str | Path) -> dict[str, Any]:
         normalized_text = text
         try:
             payload = json.loads(text)
+        except json.JSONDecodeError:
+            # Keep raw text when JSON is invalid; UI should let user fix it.
+            _LOGGER.debug("layer-neurons file has invalid JSON; leaving raw text", exc_info=True)
+        else:
             compact_payload = _compact_layer_neurons_payload(payload)
             normalized_text = json.dumps(compact_payload, ensure_ascii=False, separators=(",", ":"))
             # Keep file canonical in compact form so textbox always shows compact format.
             if normalized_text.strip() != text.strip():
-                path.write_text(normalized_text, encoding="utf-8")
-        except Exception:
-            # Keep raw text when JSON is invalid; UI should let user fix it.
-            normalized_text = text
+                try:
+                    path.write_text(normalized_text, encoding="utf-8")
+                except OSError:
+                    _LOGGER.warning(
+                        "failed to persist canonical layer-neurons JSON to %s", path, exc_info=True
+                    )
         return {"status": "ok", "path": str(path), "json_text": normalized_text}
     except Exception as exc:  # noqa: BLE001
         return {"status": "error", "error": str(exc), "json_text": ""}
@@ -110,11 +120,17 @@ def attribute_groups_payload(project_root: str | Path) -> dict[str, Any]:
         normalized_text = text
         try:
             payload = json.loads(text)
+        except json.JSONDecodeError:
+            _LOGGER.debug("attribute-groups file has invalid JSON; leaving raw text", exc_info=True)
+        else:
             normalized_text = json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
             if normalized_text.strip() != text.strip():
-                path.write_text(normalized_text, encoding="utf-8")
-        except Exception:
-            normalized_text = text
+                try:
+                    path.write_text(normalized_text, encoding="utf-8")
+                except OSError:
+                    _LOGGER.warning(
+                        "failed to persist canonical attribute-groups JSON to %s", path, exc_info=True
+                    )
         return {"status": "ok", "path": str(path), "json_text": normalized_text}
     except Exception as exc:  # noqa: BLE001
         return {"status": "error", "error": str(exc), "json_text": ""}
@@ -219,6 +235,7 @@ def _csv_preview_from_command_result(command_result: Any, max_rows: int = 200) -
     try:
         return preview_csv(csv_path, max_rows=max_rows)
     except Exception:
+        _LOGGER.warning("failed to build CSV preview for %s", csv_path, exc_info=True)
         return None
 
 

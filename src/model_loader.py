@@ -8,10 +8,16 @@ from __future__ import annotations
 
 from pathlib import Path
 import importlib.util
+import logging
 import site
 import sys
 import threading
 from typing import Any
+
+# Use the stdlib logger directly here: this module injects user site-packages
+# before importing heavy deps, so it must avoid importing the src.utils package
+# (which pulls in third-party deps) at import time.
+_LOGGER = logging.getLogger(__name__)
 
 
 def _inject_user_site_packages() -> None:
@@ -23,7 +29,7 @@ def _inject_user_site_packages() -> None:
         else:
             candidates.extend(user_site)
     except Exception:
-        pass
+        _LOGGER.debug("could not resolve user site-packages", exc_info=True)
 
     version_tag = f"Python{sys.version_info.major}{sys.version_info.minor}"
     roaming = Path.home() / "AppData" / "Roaming" / "Python" / version_tag / "site-packages"
@@ -111,13 +117,13 @@ def load_local_model(config: dict[str, Any]) -> LocalModelBundle:
         try:
             torch.set_float32_matmul_precision("high")
         except Exception:
-            pass
+            _LOGGER.debug("torch.set_float32_matmul_precision('high') unavailable", exc_info=True)
         try:
             torch.backends.cuda.enable_flash_sdp(True)
             torch.backends.cuda.enable_mem_efficient_sdp(True)
             torch.backends.cuda.enable_math_sdp(True)
         except Exception:
-            pass
+            _LOGGER.debug("enabling CUDA SDP backends failed", exc_info=True)
     dtype_name = model_cfg.get("torch_dtype", "float16")
     resolved_dtype = _resolve_dtype(dtype_name)
     if not has_cuda and resolved_dtype in {torch.float16, torch.bfloat16}:
@@ -195,7 +201,7 @@ def release_model_bundle() -> None:
         del bundle.model
         del bundle.tokenizer
     except Exception:
-        pass
+        _LOGGER.debug("error while releasing model bundle attributes", exc_info=True)
     if torch.cuda.is_available():
         torch.cuda.empty_cache()
 
