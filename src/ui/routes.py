@@ -20,7 +20,7 @@ from typing import Any
 
 from src.main import run_cli_command
 from src.config import load_config
-from src.runtime_api import RuntimeRequest, get_runtime_api, start_llama_api
+from src.runtime_api import RuntimeRequest, get_or_start_runtime_api
 import torch
 from src.utils.layer_neurons_list_file import ensure_layer_neurons_list_file
 from src.utils.layer_neurons_list_file import load_layer_neurons_list_text
@@ -420,10 +420,7 @@ def execute_chat_completion(
     _RUN_STATE["eta_seconds"] = 30.0
     try:
         config = load_config(config_path)
-        try:
-            api = get_runtime_api()
-        except RuntimeError:
-            api = start_llama_api(config)
+        api = get_or_start_runtime_api(config)
 
         bundle = api.execute_model_call(RuntimeRequest(config=config, force_reload=False)).bundle
         tokenizer = bundle.tokenizer

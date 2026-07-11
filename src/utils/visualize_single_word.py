@@ -4,29 +4,13 @@ from __future__ import annotations
 # - Render single-word analysis dashboard images from prepared result payloads.
 # - Visualization module only; no model execution logic here.
 
-import os
 from pathlib import Path
 
-if "MPLCONFIGDIR" not in os.environ:
-    mpl_dir = Path(".mplconfig")
-    mpl_dir.mkdir(parents=True, exist_ok=True)
-    os.environ["MPLCONFIGDIR"] = str(mpl_dir.resolve())
-os.environ.setdefault("MPLBACKEND", "Agg")
+from .plotting import configure_font_fallback
 
 import matplotlib.pyplot as plt
 import numpy as np
 import seaborn as sns
-
-
-def _configure_font_fallback() -> None:
-    plt.rcParams["font.sans-serif"] = [
-        "Microsoft YaHei",
-        "SimHei",
-        "SimSun",
-        "Arial Unicode MS",
-        "DejaVu Sans",
-    ]
-    plt.rcParams["axes.unicode_minus"] = False
 
 
 def render_single_word_dashboard(
@@ -41,7 +25,7 @@ def render_single_word_dashboard(
     dpi: int = 160,
     cmap: str = "magma",
 ) -> None:
-    _configure_font_fallback()
+    configure_font_fallback()
     fig, axes = plt.subplots(2, 3, figsize=(22, 10), dpi=dpi)
     fig.suptitle(f"Single Token Analysis: {word} | Layer {layer_index}", fontsize=14)
     match_domain = (token_profile or {}).get("match_domain", "lexical")

@@ -3,16 +3,16 @@ from __future__ import annotations
 # Probe: single-word hidden-state only.
 # Keep this file focused on store-first single-word read + baseline logits ranking.
 
-from pathlib import Path
 from typing import Any
 import json
 
 import numpy as np
 import torch
 
-from ..runtime_api import RuntimeRequest, get_runtime_api, start_llama_api
+from ..runtime_api import RuntimeRequest, get_or_start_runtime_api
 from ..utils.extract_hidden import extract_single_word_hidden_matrix_store_first
 from ..utils.logits import rank_vector_logits_and_cosine
+from ..utils.tokenizer import token_is_word_like
 from ..utils.token_hidden_store import (
     TokenHiddenStore,
     build_hidden_store_config,
@@ -22,13 +22,6 @@ from ..utils.token_hidden_store import (
 )
 
 
-def _get_or_start_runtime_api(config: dict[str, Any]):
-    try:
-        return get_runtime_api()
-    except RuntimeError:
-        return start_llama_api(config)
-
-
 def fetch_single_word_hidden_state(
     word: str,
     include_bos: bool,
@@ -36,7 +29,7 @@ def fetch_single_word_hidden_state(
     config: dict[str, Any],
 ) -> dict[str, Any]:
     """Store-first hidden-state retrieval for a single-token word."""
-    api = _get_or_start_runtime_api(config)
+    api = get_or_start_runtime_api(config)
 
     def _bundle_loader():
         result = api.execute_model_call(RuntimeRequest(config=config, force_reload=False))
@@ -66,7 +59,7 @@ def rank_last_layer_logits_from_heatmap(
         return [], "none", None
 
     try:
-        api = _get_or_start_runtime_api(config)
+        api = get_or_start_runtime_api(config)
         bundle = api.get_bundle()
         rows = rank_vector_logits_and_cosine(
             model=bundle.model,
@@ -101,7 +94,7 @@ def fetch_sentence_last_token_hidden_state(
         }
 
     try:
-        api = _get_or_start_runtime_api(config)
+        api = get_or_start_runtime_api(config)
         bundle = api.execute_model_call(RuntimeRequest(config=config, force_reload=False)).bundle
         model = bundle.model
         tokenizer = bundle.tokenizer
@@ -217,7 +210,7 @@ def get_or_build_random_token_mean_matrix(
       - data/cache/random_token_mean.{protocol}.meta.json
     """
     try:
-        api = _get_or_start_runtime_api(config)
+        api = get_or_start_runtime_api(config)
         bundle = api.execute_model_call(RuntimeRequest(config=config, force_reload=False)).bundle
         tokenizer = bundle.tokenizer
         protocol = protocol_from_flags(
@@ -265,22 +258,11 @@ def get_or_build_random_token_mean_matrix(
         picked: list[int] = []
         picked_set: set[int] = set()
 
-        def _token_is_word_like(tok_id: int) -> bool:
-            token = str(tokenizer.convert_ids_to_tokens(int(tok_id)))
-            if not token:
-                return False
-            if token.startswith("<|") and token.endswith("|>"):
-                return False
-            text = str(tokenizer.decode([int(tok_id)], clean_up_tokenization_spaces=False))
-            if not text or not text.strip():
-                return False
-            return True
-
         for tok_id in all_ids.tolist():
             tid = int(tok_id)
             if tid in picked_set:
                 continue
-            if not _token_is_word_like(tid):
+            if not token_is_word_like(tokenizer, tid):
                 continue
             picked.append(tid)
             picked_set.add(tid)
@@ -375,7 +357,7 @@ def get_or_build_random_token_prefix_attention_baseline_matrix(
       - data/cache/random_token_prefix_attn_baseline.{protocol}.meta.json
     """
     try:
-        api = _get_or_start_runtime_api(config)
+        api = get_or_start_runtime_api(config)
         bundle = api.execute_model_call(RuntimeRequest(config=config, force_reload=False)).bundle
         model = bundle.model
         tokenizer = bundle.tokenizer
@@ -468,22 +450,11 @@ def get_or_build_random_token_prefix_attention_baseline_matrix(
             rng.shuffle(all_ids)
             seen = set(picked)
 
-            def _token_is_word_like(tok_id: int) -> bool:
-                token = str(tokenizer.convert_ids_to_tokens(int(tok_id)))
-                if not token:
-                    return False
-                if token.startswith("<|") and token.endswith("|>"):
-                    return False
-                text = str(tokenizer.decode([int(tok_id)], clean_up_tokenization_spaces=False))
-                if not text or not text.strip():
-                    return False
-                return True
-
             for tok_id in all_ids.tolist():
                 tid = int(tok_id)
                 if tid in seen:
                     continue
-                if not _token_is_word_like(tid):
+                if not token_is_word_like(tokenizer, tid):
                     continue
                 picked.append(tid)
                 seen.add(tid)

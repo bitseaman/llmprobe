@@ -21,8 +21,9 @@ def test_runtime_api_start_execute_and_shutdown(monkeypatch):
     monkeypatch.setattr(runtime_api, "release_model_bundle", _fake_release)
     runtime_api._RUNTIME_API = None
 
-    api = runtime_api.start_llama_api({"name": "boot"})
+    api = runtime_api.get_or_start_runtime_api({"name": "boot"})
     assert runtime_api.get_runtime_api() is api
+    assert runtime_api.get_or_start_runtime_api({"name": "ignored"}) is api
 
     result = runtime_api.execute_model_call(runtime_api.RuntimeRequest(config={"name": "call"}, force_reload=True))
     assert result.bundle["bundle"] == "call"

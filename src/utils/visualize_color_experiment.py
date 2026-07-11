@@ -11,15 +11,10 @@ from __future__ import annotations
 # - Generate color-experiment charts used by pipeline outputs.
 # - Keep chart generation isolated from probe/model logic.
 
-import os
 from pathlib import Path
 from typing import Any
 
-if "MPLCONFIGDIR" not in os.environ:
-    mpl_dir = Path(".mplconfig")
-    mpl_dir.mkdir(parents=True, exist_ok=True)
-    os.environ["MPLCONFIGDIR"] = str(mpl_dir.resolve())
-os.environ.setdefault("MPLBACKEND", "Agg")
+from .plotting import configure_font_fallback
 
 import matplotlib.pyplot as plt
 import matplotlib.patches as mpatches
@@ -31,17 +26,6 @@ _NEG_COLOR = "#3d405b"
 _COUNT_COLOR = "#81b29a"
 _MEAN_COLOR = "#f2cc8f"
 _MAX_COLOR = "#e07a5f"
-
-
-def _configure_font_fallback() -> None:
-    plt.rcParams["font.sans-serif"] = [
-        "Microsoft YaHei",
-        "SimHei",
-        "SimSun",
-        "Arial Unicode MS",
-        "DejaVu Sans",
-    ]
-    plt.rcParams["axes.unicode_minus"] = False
 
 
 def render_per_word_dim_stats(
@@ -64,7 +48,7 @@ def render_per_word_dim_stats(
     Positive-group dims are drawn in a warm colour; negative-group dims in a cool colour.
     All values are raw activation magnitudes — no relative / normalised scaling.
     """
-    _configure_font_fallback()
+    configure_font_fallback()
 
     max_rows = sorted(
         [r for r in average_rows if r.get("group") == "max"],
@@ -147,7 +131,7 @@ def render_all_input_dim_stats(
     Positive dims are shown with bars to the RIGHT (positive x); negative dims
     with bars to the LEFT (negative x).  No normalization or relative scaling is applied.
     """
-    _configure_font_fallback()
+    configure_font_fallback()
 
     positive_dims = sorted([d for d in top_dims if d["value"] >= 0], key=lambda d: d["value"], reverse=True)
     negative_dims = sorted([d for d in top_dims if d["value"] < 0], key=lambda d: d["value"])
@@ -242,7 +226,7 @@ def render_mode_comparison(
     Left column: top dims from per-word mode (by occurrence count, signed direction indicated by color).
     Right column: top dims from all-input mode (signed values).
     """
-    _configure_font_fallback()
+    configure_font_fallback()
 
     # Per-word: pick top-k by occurrence count (any direction)
     sorted_per_word = sorted(
@@ -337,7 +321,7 @@ def render_three_mode_comparison(
 
     All values are raw, not normalised.
     """
-    _configure_font_fallback()
+    configure_font_fallback()
 
     sorted_per_word = sorted(
         per_word_average_rows,
@@ -448,7 +432,7 @@ def render_full_4096_mean_landscape(
     The chart keeps all dimensions (4096 for Llama-3-8B) instead of only top-k
     dimensions. Values are raw signed means, not normalized.
     """
-    _configure_font_fallback()
+    configure_font_fallback()
 
     series = [
         ("Mode 1: per-word mean", per_word_rows, "#e07a5f"),
@@ -491,7 +475,7 @@ def render_full_4096_top_signed_bars(
     dpi: int = 160,
 ) -> None:
     """Bar charts for strongest full-4096 signed mean dimensions in each mode."""
-    _configure_font_fallback()
+    configure_font_fallback()
 
     panels = [
         ("Mode 1: Per-word average across words", per_word_rows),
