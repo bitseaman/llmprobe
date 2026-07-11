@@ -93,7 +93,7 @@ def _build_compat_signature(config: dict[str, Any]) -> tuple[Any, ...]:
         str(model_cfg.get("torch_dtype", "float16")),
         bool(model_cfg.get("load_in_4bit", False)),
         bool(model_cfg.get("load_in_8bit", False)),
-        bool(model_cfg.get("trust_remote_code", True)),
+        bool(model_cfg.get("trust_remote_code", False)),
     )
 
 
@@ -135,7 +135,7 @@ def load_local_model(config: dict[str, Any]) -> LocalModelBundle:
     try:
         tokenizer = AutoTokenizer.from_pretrained(
             tokenizer_path,
-            trust_remote_code=bool(model_cfg.get("trust_remote_code", True)),
+            trust_remote_code=bool(model_cfg.get("trust_remote_code", False)),
         )
     except Exception as exc:
         raise RuntimeError(
@@ -148,7 +148,7 @@ def load_local_model(config: dict[str, Any]) -> LocalModelBundle:
 
     try:
         model_kwargs = {
-            "trust_remote_code": bool(model_cfg.get("trust_remote_code", True)),
+            "trust_remote_code": bool(model_cfg.get("trust_remote_code", False)),
             "dtype": resolved_dtype,
             "quantization_config": quantization_config,
         }

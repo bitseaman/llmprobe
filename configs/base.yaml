@@ -8,7 +8,7 @@ model:
   torch_dtype: "bfloat16"
   load_in_4bit: false
   load_in_8bit: false
-  trust_remote_code: true
+  trust_remote_code: false
 
 # 通用分析参数
 analysis:
