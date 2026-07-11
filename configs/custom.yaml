@@ -6,7 +6,7 @@ model:
   attn_implementation: "sdpa"
   load_in_4bit: true
   load_in_8bit: false
-  trust_remote_code: true
+  trust_remote_code: false
 
 analysis:
   target_layer: 8

@@ -274,7 +274,7 @@ def extract_single_word_hidden_matrix_store_first(
 
     tokenizer = AutoTokenizer.from_pretrained(
         tokenizer_path,
-        trust_remote_code=bool(model_cfg.get("trust_remote_code", True)),
+        trust_remote_code=bool(model_cfg.get("trust_remote_code", False)),
     )
     token_ids = parse_token_ids_with_bos_alias(tokenizer, normalized_word)
     print(f"[single_word_hidden_state] store_first word={normalized_word!r} token_ids={token_ids}", file=sys.stderr)
@@ -298,7 +298,7 @@ def extract_single_word_hidden_matrix_store_first(
     bos_flag = bool(include_bos)
     assistant_flag = bool(include_assistant) and bos_flag
     hs_cfg["protocol"] = protocol_from_flags(bos=bos_flag, assistant=assistant_flag)
-    auto_cfg = AutoConfig.from_pretrained(model_path, trust_remote_code=bool(model_cfg.get("trust_remote_code", True)))
+    auto_cfg = AutoConfig.from_pretrained(model_path, trust_remote_code=bool(model_cfg.get("trust_remote_code", False)))
     if hs_cfg.get("n_layers") is None:
         hs_cfg["n_layers"] = int(getattr(auto_cfg, "num_hidden_layers")) + 1
     if hs_cfg.get("hidden_dim") is None:
